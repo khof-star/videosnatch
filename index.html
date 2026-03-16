@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VideoSnatch — Download YouTube & Pinterest Videos</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --surface2: #1c1c26;
+      --border: #2a2a38;
+      --accent: #ff4d6d;
+      --accent2: #7c3aed;
+      --green: #22d3a0;
+      --yellow: #fbbf24;
+      --text: #e8e8f0;
+      --muted: #6b6b80;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 48px 48px;
+      opacity: 0.2;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.1;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .blob1 {
+      width: 500px;
+      height: 500px;
+      background: var(--accent2);
+      top: -100px;
+      left: -100px;
+    }
+
+    .blob2 {
+      width: 400px;
+      height: 400px;
+      background: var(--accent);
+      bottom: -80px;
+      right: -80px;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 700px;
+      margin: 0 auto;
+      padding: 60px 20px 80px;
+    }
+
+    /* HEADER */
+    header {
+      text-align: center;
+      margin-bottom: 52px;
+      animation: fadeDown .6s ease both;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 16px;
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      color: var(--muted);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    .badge .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite;
+    }
+
+    h1 {
+      font-size: clamp(2.2rem, 6vw, 3.6rem);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -.03em;
+    }
+
+    h1 span {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .sub {
+      margin-top: 12px;
+      font-size: .95rem;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+    }
+
+    .chips {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-family: 'DM Mono', monospace;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: border-color .2s;
+    }
+
+    .chip.yt {
+      color: #ff5555;
+    }
+
+    .chip.yt:hover {
+      border-color: #ff5555;
+    }
+
+    .chip.pt {
+      color: #e74c3c;
+    }
+
+    .chip.pt:hover {
+      border-color: #e74c3c;
+    }
+
+    /* CARD */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 28px;
+      margin-bottom: 20px;
+      animation: fadeUp .5s ease .1s both;
+    }
+
+    .label {
+      font-size: 10px;
+      font-family: 'DM Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+    }
+
+    input[type=text] {
+      flex: 1;
+      background: var(--surface2);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 16px;
+      font-size: 13px;
+      font-family: 'DM Mono', monospace;
+      color: var(--text);
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    input::placeholder {
+      color: var(--muted);
+    }
+
+    input:focus {
+      border-color: var(--accent2);
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, .15);
+    }
+
+    .btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 26px;
+      font-size: 13px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity .2s, transform .15s;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn:hover {
+      opacity: .9;
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .detect {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 11px;
+      font-size: 12px;
+      font-family: 'DM Mono', monospace;
+      color: var(--muted);
+      min-height: 18px;
+      transition: all .3s;
+    }
+
+    .detect .d {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: background .3s;
+    }
+
+    .detect.yt {
+      color: #ff5555;
+    }
+
+    .detect.yt .d {
+      background: #ff5555;
+    }
+
+    .detect.pt {
+      color: #e74c3c;
+    }
+
+    .detect.pt .d {
+      background: #e74c3c;
+    }
+
+    /* PROGRESS */
+    .prog-card {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 28px;
+      margin-bottom: 20px;
+      animation: fadeUp .4s ease both;
+    }
+
+    .prog-card.on {
+      display: block;
+    }
+
+    .prog-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .prog-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .spin {
+      width: 15px;
+      height: 15px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+    }
+
+    .pct {
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      color: var(--accent);
+    }
+
+    .track {
+      background: var(--surface2);
+      border-radius: 999px;
+      height: 7px;
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent2), var(--accent));
+      transition: width .4s ease;
+      width: 0%;
+    }
+
+    .prog-msg {
+      margin-top: 9px;
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      color: var(--muted);
+    }
+
+    /* SUCCESS */
+    .ok-card {
+      display: none;
+      background: rgba(34, 211, 160, .06);
+      border: 1px solid rgba(34, 211, 160, .3);
+      border-radius: 20px;
+      padding: 22px 28px;
+      margin-bottom: 20px;
+      animation: fadeUp .4s ease both;
+    }
+
+    .ok-card.on {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .ok-icon {
+      font-size: 32px;
+    }
+
+    .ok-text h3 {
+      font-size: 15px;
+      color: var(--green);
+      margin-bottom: 4px;
+    }
+
+    .ok-text p {
+      font-size: 12px;
+      font-family: 'DM Mono', monospace;
+      color: var(--muted);
+    }
+
+    .dl-btn {
+      margin-left: auto;
+      flex-shrink: 0;
+      background: var(--green);
+      color: #0a0a0f;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-size: 13px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity .2s, transform .15s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+
+    .dl-btn:hover {
+      opacity: .85;
+      transform: translateY(-1px);
+    }
+
+    /* ERROR */
+    .err-card {
+      display: none;
+      background: rgba(255, 77, 109, .06);
+      border: 1px solid rgba(255, 77, 109, .3);
+      border-radius: 20px;
+      padding: 18px 24px;
+      margin-bottom: 20px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--accent);
+      animation: fadeUp .4s ease both;
+    }
+
+    .err-card.on {
+      display: block;
+    }
+
+    /* HOW IT WORKS */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+      animation: fadeUp .5s ease .2s both;
+    }
+
+    .step {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 16px;
+      text-align: center;
+    }
+
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-family: 'DM Mono', monospace;
+      color: var(--accent);
+      margin: 0 auto 10px;
+    }
+
+    .step-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .step-desc {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      line-height: 1.5;
+    }
+
+    /* NOTE */
+    .note {
+      background: rgba(251, 191, 36, .05);
+      border: 1px solid rgba(251, 191, 36, .2);
+      border-radius: 14px;
+      padding: 16px 20px;
+      font-size: 12px;
+      font-family: 'DM Mono', monospace;
+      color: rgba(251, 191, 36, .8);
+      line-height: 1.6;
+      animation: fadeUp .5s ease .3s both;
+    }
+
+    .note strong {
+      color: var(--yellow);
+    }
+
+    @keyframes fadeDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(16px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg)
+      }
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .4
+      }
+    }
+
+    @media(max-width:520px) {
+      .steps {
+        grid-template-columns: 1fr;
+      }
+
+      .row {
+        flex-direction: column;
+      }
+
+      .ok-card.on {
+        flex-wrap: wrap;
+      }
+
+      .dl-btn {
+        margin-left: 0;
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+
+  <div class="wrap">
+
+    <header>
+      <div class="badge">
+        <div class="dot"></div> Free · No Login · No Limits
+      </div>
+      <h1>Download <span>Any</span><br />Video Free</h1>
+      <p class="sub">YouTube & Pinterest → straight to your device</p>
+      <div class="chips">
+        <div class="chip yt">▶ YouTube</div>
+        <div class="chip pt">📌 Pinterest</div>
+      </div>
+    </header>
+
+    <!-- Input -->
+    <div class="card">
+      <div class="label">📎 Paste Video URL</div>
+      <div class="row">
+        <input type="text" id="url" placeholder="https://youtube.com/watch?v=... or pinterest.com/pin/..."
+          autocomplete="off" spellcheck="false" />
+        <button class="btn" id="dlBtn" onclick="start()">
+          <span>⬇</span> Download
+        </button>
+      </div>
+      <div class="detect" id="det">
+        <div class="d"></div>
+        <span id="detTxt">Paste a YouTube or Pinterest URL above</span>
+      </div>
+    </div>
+
+    <!-- Progress -->
+    <div class="prog-card" id="progCard">
+      <div class="prog-top">
+        <div class="prog-left">
+          <div class="spin"></div>
+          <span id="progTitle">Processing...</span>
+        </div>
+        <div class="pct" id="pct">0%</div>
+      </div>
+      <div class="track">
+        <div class="fill" id="fill"></div>
+      </div>
+      <div class="prog-msg" id="progMsg">Fetching video info...</div>
+    </div>
+
+    <!-- Success -->
+    <div class="ok-card" id="okCard">
+      <div class="ok-icon">✅</div>
+      <div class="ok-text">
+        <h3>Ready to Download!</h3>
+        <p id="okName">video.mp4</p>
+      </div>
+      <a class="dl-btn" id="dlLink" href="#" download>⬇ Save File</a>
+    </div>
+
+    <!-- Error -->
+    <div class="err-card" id="errCard">
+      ⚠️ <span id="errMsg"></span>
+    </div>
+
+    <!-- Steps -->
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-title">Paste URL</div>
+        <div class="step-desc">Copy any YouTube or Pinterest video link</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-title">Click Download</div>
+        <div class="step-desc">Server fetches & processes the video</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-title">Save to Device</div>
+        <div class="step-desc">File downloads directly to your computer</div>
+      </div>
+    </div>
+
+    <!-- Note -->
+    <div class="note">
+      <strong>ℹ️ How this works:</strong> The server downloads the video, then sends it directly to your browser — it
+      saves to your <strong>Downloads folder</strong> just like any normal file download. No account needed.
+    </div>
+
+  </div>
+
+  <script>
+    const API = '';  // empty = same origin (works both locally and on Railway/Render)
+    let poll = null;
+
+    const urlEl = document.getElementById('url');
+    const dlBtn = document.getElementById('dlBtn');
+    const det = document.getElementById('det');
+    const detTxt = document.getElementById('detTxt');
+    const progCard = document.getElementById('progCard');
+    const okCard = document.getElementById('okCard');
+    const errCard = document.getElementById('errCard');
+
+    urlEl.addEventListener('input', () => {
+      const v = urlEl.value.trim();
+      det.className = 'detect';
+      if (!v) { detTxt.textContent = 'Paste a YouTube or Pinterest URL above'; return; }
+      if (/youtube\.com|youtu\.be/.test(v)) {
+        det.classList.add('yt');
+        detTxt.textContent = '▶ YouTube video detected — ready to download';
+      } else if (/pinterest\.com|pin\.it/.test(v)) {
+        det.classList.add('pt');
+        detTxt.textContent = '📌 Pinterest video detected — ready to download';
+      } else {
+        detTxt.textContent = '✗ Only YouTube & Pinterest URLs supported';
+      }
+    });
+
+    urlEl.addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
+
+    function hide() {
+      progCard.classList.remove('on');
+      okCard.classList.remove('on');
+      errCard.classList.remove('on');
+    }
+
+    function showErr(msg) {
+      errCard.classList.add('on');
+      document.getElementById('errMsg').textContent = msg;
+    }
+
+    async function start() {
+      const url = urlEl.value.trim();
+      if (!url) return;
+      hide();
+      dlBtn.disabled = true;
+      dlBtn.innerHTML = '<span>⏳</span> Starting...';
+
+      try {
+        const r = await fetch(`${API}/api/download`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+        const d = await r.json();
+        if (!r.ok) { showErr(d.error || 'Failed to start'); resetBtn(); return; }
+
+        progCard.classList.add('on');
+        document.getElementById('progTitle').textContent =
+          (d.platform === 'youtube' ? '▶ YouTube' : '📌 Pinterest') + ' — Downloading...';
+        pollTask(d.task_id);
+      } catch (e) {
+        showErr('Cannot reach server. Is app.py running?');
+        resetBtn();
+      }
+    }
+
+    function pollTask(id) {
+      if (poll) clearInterval(poll);
+      poll = setInterval(async () => {
+        try {
+          const r = await fetch(`${API}/api/status/${id}`);
+          const d = await r.json();
+          const p = d.progress || 0;
+
+          document.getElementById('fill').style.width = p + '%';
+          document.getElementById('pct').textContent = p + '%';
+          const msg = p < 20 ? 'Fetching video info...'
+            : p < 60 ? 'Downloading video stream...'
+              : p < 95 ? 'Almost there...'
+                : 'Finalizing file...';
+          document.getElementById('progMsg').textContent = msg;
+
+          if (d.status === 'done') {
+            clearInterval(poll);
+            progCard.classList.remove('on');
+            okCard.classList.add('on');
+            const fname = d.filename || 'video.mp4';
+            document.getElementById('okName').textContent = '📄 ' + fname;
+            // Point the download button to the file endpoint
+            const link = document.getElementById('dlLink');
+            link.href = `${API}/api/file/${id}`;
+            link.download = fname;
+            resetBtn();
+          } else if (d.status === 'error') {
+            clearInterval(poll);
+            progCard.classList.remove('on');
+            showErr(d.error || 'Download failed. Try another URL.');
+            resetBtn();
+          }
+        } catch (e) {
+          clearInterval(poll);
+          progCard.classList.remove('on');
+          showErr('Lost connection to server.');
+          resetBtn();
+        }
+      }, 900);
+    }
+
+    function resetBtn() {
+      dlBtn.disabled = false;
+      dlBtn.innerHTML = '<span>⬇</span> Download';
+    }
+  </script>
+</body>
+
+</html>
